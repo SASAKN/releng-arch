@@ -1,0 +1,41 @@
+name: Build Arch release artifacts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Build with the supplied release script
+        run: |
+          mkdir -p output
+          docker run --privileged --rm \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            archlinux:latest \
+            bash -euxo pipefail -c '
+              pacman -Syu --noconfirm --needed \
+                archiso gawk gnupg openssl zsync python python-jinja \
+                python-orjson ipxe git file
+              git clone --depth=1 https://github.com/archlinux/releng.git /tmp/releng
+              cp /workspace/build.sh /tmp/releng/build.sh
+              mkdir -p /tmp/releng/tmp
+              cd /tmp/releng
+              bash ./build.sh
+              cp -a output/. /workspace/output/
+            '
+
+      - name: Save build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-release-artifacts
+          path: output/
+          if-no-files-found: error
