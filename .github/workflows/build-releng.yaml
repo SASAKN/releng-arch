@@ -26,7 +26,15 @@ jobs:
                 archiso gawk gnupg openssl zsync python python-jinja \
                 python-orjson ipxe git file
               git clone --depth=1 https://github.com/archlinux/releng.git /tmp/releng
-              cp /workspace/build.sh /tmp/releng/build.sh
+              if [[ -f /workspace/build.sh ]]; then
+                supplied_build_script=/workspace/build.sh
+              elif [[ -f /workspace/.github/workflows/build.sh ]]; then
+                supplied_build_script=/workspace/.github/workflows/build.sh
+              else
+                echo "build.sh was not found in the repository root or .github/workflows/" >&2
+                exit 1
+              fi
+              cp "$supplied_build_script" /tmp/releng/build.sh
               mkdir -p /tmp/releng/tmp
               cd /tmp/releng
               bash ./build.sh
